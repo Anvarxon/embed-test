@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Inline checkout — тестовый стенд</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(280px, 380px) 1fr; }
+  @media (max-width: 860px) { body { grid-template-columns: 1fr; } }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  fieldset { border: 1px solid #8884; border-radius: 8px; margin: 0 0 12px; padding: 10px 12px; }
+  legend { font-size: 13px; opacity: .7; }
+  label { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 4px 0; }
+  input[type=url], input[type=number], select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 14px; }
+  button { padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  code { font-size: 13px; word-break: break-all; }
+  #origin { display: flex; gap: 8px; align-items: center; }
+  #stage { position: relative; display: inline-block; }
+  #frame { border: 1px solid #8886; border-radius: 12px; display: block; background: #fff; }
+  #frame[hidden] { display: none; }
+  #cover { position: absolute; inset: 0; background: rgba(255, 0, 0, .25); display: none; pointer-events: none; }
+  #cover.on { display: block; }
+  #cover.block { pointer-events: auto; }
+  #log { font: 12px/1.4 ui-monospace, monospace; max-height: 260px; overflow: auto; background: #8881; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
+  .hint { font-size: 12px; opacity: .7; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<section>
+  <h1>Inline checkout — тестовый стенд</h1>
+
+  <fieldset>
+    <legend>Origin этой страницы → parent_origin и embedOrigins</legend>
+    <div id="origin"><code id="originValue"></code><button type="button" id="copyOrigin">Копировать</button></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Сессия</legend>
+    <input type="url" id="url" placeholder="url из ответа checkout/sessions" autocomplete="off">
+    <p class="hint">Ссылка живёт несколько минут: для каждого прогона создайте новую сессию.</p>
+    <label><input type="checkbox" id="sandbox"> sandbox без allow-top-navigation (редирект останется во фрейме)</label>
+    <div style="display:flex; gap:8px; margin-top:8px">
+      <button type="button" id="open">Открыть</button>
+      <button type="button" id="close">Убрать</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Размер</legend>
+    <label>Ширина <input type="number" id="width" value="420" min="280" max="1200" step="10"></label>
+    <label>Высота <input type="number" id="height" value="680" min="300" max="1400" step="10"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Проверка защиты от перекрытия</legend>
+    <label>opacity
+      <select id="opacity"><option>1</option><option>0.99</option><option>0.5</option><option>0.1</option></select>
+    </label>
+    <label>transform
+      <select id="transform">
+        <option value="none">none</option>
+        <option value="translate(20px, 10px)">translate(20px, 10px) — разрешён</option>
+        <option value="scale(1)">scale(1) — разрешён</option>
+        <option value="scale(1.1)">scale(1.1) — разрешён</option>
+        <option value="scale(0.9)">scale(0.9) — блок</option>
+        <option value="rotate(2deg)">rotate(2deg) — блок</option>
+        <option value="skewX(5deg)">skewX(5deg) — блок</option>
+      </select>
+    </label>
+    <label>filter
+      <select id="filter"><option value="none">none</option><option value="blur(1px)">blur(1px)</option><option value="grayscale(1)">grayscale(1)</option></select>
+    </label>
+    <label><input type="checkbox" id="cover1"> Полупрозрачный слой поверх (клики проходят)</label>
+    <label><input type="checkbox" id="cover2"> Слой перехватывает клики</label>
+    <p class="hint">Ожидание: при opacity &lt; 1, filter, повороте, уменьшении или слое поверх кнопки оплаты заблокированы. Проверять в Chrome или Edge.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>События от iframe (postMessage)</legend>
+    <div id="log"></div>
+    <button type="button" id="clear" style="margin-top:8px">Очистить</button>
+  </fieldset>
+</section>
+
+<section>
+  <div id="stage">
+    <iframe id="frame" title="Checkout" allow="payment" width="420" height="680" hidden></iframe>
+    <div id="cover"></div>
+  </div>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const frame = $('frame');
+  const cover = $('cover');
+  const log = $('log');
+
+  $('originValue').textContent = location.origin;
+  $('copyOrigin').onclick = () => navigator.clipboard.writeText(location.origin);
+
+  function write(line) {
+    log.textContent = new Date().toLocaleTimeString() + '  ' + line + '\n' + log.textContent;
+  }
+
+  $('open').onclick = () => {
+    let target;
+    try {
+      target = new URL($('url').value.trim());
+    } catch {
+      write('Неверный URL');
+      return;
+    }
+    if (target.protocol !== 'https:') {
+      write('Нужен https-адрес');
+      return;
+    }
+    if ($('sandbox').checked) {
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+    } else {
+      frame.removeAttribute('sandbox');
+    }
+    frame.hidden = false;
+    frame.src = target.href;
+    write('Открыт ' + target.origin + target.pathname);
+  };
+
+  $('close').onclick = () => {
+    frame.src = 'about:blank';
+    frame.hidden = true;
+  };
+
+  function applyStyle() {
+    frame.width = $('width').value;
+    frame.height = $('height').value;
+    frame.style.opacity = $('opacity').value;
+    frame.style.transform = $('transform').value;
+    frame.style.filter = $('filter').value;
+    cover.classList.toggle('on', $('cover1').checked || $('cover2').checked);
+    cover.classList.toggle('block', $('cover2').checked);
+  }
+  ['width', 'height', 'opacity', 'transform', 'filter', 'cover1', 'cover2']
+    .forEach((id) => $(id).addEventListener('input', applyStyle));
+  applyStyle();
+
+  $('clear').onclick = () => { log.textContent = ''; };
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== frame.contentWindow) return;
+    const data = event.data;
+    if (!data || data.source !== 'humopay-checkout') return;
+    write(event.origin + '  ' + JSON.stringify(data, null, 1));
+  });
+</script>
+</body>
+</html>
