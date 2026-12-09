@@ -4,92 +4,189 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Inline checkout — тестовый стенд</title>
+<title>Demo Market — оформление заказа</title>
 <style>
-  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
-  body { margin: 0; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(280px, 380px) 1fr; }
-  @media (max-width: 860px) { body { grid-template-columns: 1fr; } }
-  h1 { font-size: 18px; margin: 0 0 8px; }
-  fieldset { border: 1px solid #8884; border-radius: 8px; margin: 0 0 12px; padding: 10px 12px; }
-  legend { font-size: 13px; opacity: .7; }
-  label { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 4px 0; }
-  input[type=url], input[type=number], select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 14px; }
-  button { padding: 8px 12px; font-size: 14px; cursor: pointer; }
-  code { font-size: 13px; word-break: break-all; }
-  #origin { display: flex; gap: 8px; align-items: center; }
-  #stage { position: relative; display: inline-block; }
-  #frame { border: 1px solid #8886; border-radius: 12px; display: block; background: #fff; }
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1d2330;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --brand: #6c3cf0;
+    --brand-soft: #efe9ff;
+    --ok: #12a150;
+    --bad: #d92d20;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1180px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.3px; }
+  .logo i { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--brand), #ff5c8a); display: inline-block; }
+  .demo { font-size: 11px; font-weight: 600; color: var(--brand); background: var(--brand-soft); padding: 3px 8px; border-radius: 99px; }
+  .steps { margin-left: auto; display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+  .steps b { color: var(--text); }
+  @media (max-width: 720px) { .steps { display: none; } }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 120px; display: grid; gap: 20px; grid-template-columns: 1fr 380px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -.4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .card { background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+  .card + .card { margin-top: 16px; }
+  .card h2 { font-size: 17px; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  .num { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; display: grid; place-items: center; }
+
+  .row { display: flex; gap: 12px; }
+  .field { flex: 1; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .field span { font-size: 14px; color: var(--text); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafafa; }
+  .ship { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; font-size: 14px; }
+  .opt.on { border-color: var(--brand); background: var(--brand-soft); }
+  .opt small { display: block; color: var(--muted); margin-top: 2px; }
+
+  .pay-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; }
+  .chip { font-size: 11px; font-weight: 700; border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; color: var(--muted); }
+  #empty { border: 1.5px dashed #c9cdd6; border-radius: 14px; padding: 28px 20px; text-align: center; color: var(--muted); font-size: 14px; }
+  #empty input { width: 100%; margin: 14px 0 10px; padding: 12px; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .btn { border: 0; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 600; font-size: 15px; padding: 12px 18px; cursor: pointer; }
+  .btn.ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+  #stage { position: relative; margin-top: 6px; }
+  #frame { display: block; width: 100%; max-width: 100%; border: 0; border-radius: 14px; background: #fff; }
   #frame[hidden] { display: none; }
-  #cover { position: absolute; inset: 0; background: rgba(255, 0, 0, .25); display: none; pointer-events: none; }
+  #cover { position: absolute; inset: 0; background: rgba(255, 0, 0, .22); border-radius: 14px; display: none; pointer-events: none; }
   #cover.on { display: block; }
   #cover.block { pointer-events: auto; }
-  #log { font: 12px/1.4 ui-monospace, monospace; max-height: 260px; overflow: auto; background: #8881; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
-  .hint { font-size: 12px; opacity: .7; margin: 4px 0 0; }
+  .secure { margin-top: 12px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+
+  .item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .thumb { width: 56px; height: 56px; border-radius: 12px; }
+  .t1 { background: linear-gradient(135deg, #ffd6a5, #ff9f68); }
+  .t2 { background: linear-gradient(135deg, #a5d8ff, #5c7cfa); }
+  .item p { margin: 0; font-size: 14px; }
+  .item small { color: var(--muted); font-size: 12px; }
+  .sum { display: flex; justify-content: space-between; font-size: 14px; margin: 10px 0; color: var(--muted); }
+  .sum.total { color: var(--text); font-size: 18px; font-weight: 700; border-top: 1px solid var(--line); padding-top: 12px; }
+  .promo { display: flex; gap: 8px; margin-top: 12px; }
+  .promo span { flex: 1; border: 1px dashed var(--line); border-radius: 10px; padding: 10px; font-size: 13px; color: var(--muted); }
+
+  #result { display: none; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; font-weight: 600; }
+  #result.ok { display: block; background: #e7f8ee; color: var(--ok); }
+  #result.bad { display: block; background: #fdecea; color: var(--bad); }
+
+  #tools-toggle { position: fixed; right: 18px; bottom: 18px; z-index: 20; background: #1d2330; color: #fff; border: 0; border-radius: 99px; padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  #tools { position: fixed; right: 18px; bottom: 70px; z-index: 20; width: 340px; max-height: 75vh; overflow: auto; background: #1d2330; color: #e5e7eb; border-radius: 16px; padding: 16px; font-size: 13px; display: none; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  #tools.open { display: block; }
+  #tools h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: #9ca3af; margin: 14px 0 6px; }
+  #tools h3:first-child { margin-top: 0; }
+  #tools label { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  #tools select, #tools input[type=number] { flex: 1; background: #2a3141; color: #fff; border: 1px solid #3a4255; border-radius: 8px; padding: 6px; }
+  #tools code { color: #c4b5fd; word-break: break-all; }
+  #tools button { background: #2a3141; color: #fff; border: 1px solid #3a4255; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  #log { font: 11px/1.45 ui-monospace, monospace; background: #111522; border-radius: 8px; padding: 8px; max-height: 180px; overflow: auto; white-space: pre-wrap; min-height: 40px; }
+  .hint { color: #9ca3af; font-size: 11px; margin: 4px 0; }
 </style>
 </head>
 <body>
-<section>
-  <h1>Inline checkout — тестовый стенд</h1>
-
-  <fieldset>
-    <legend>Origin этой страницы → parent_origin и embedOrigins</legend>
-    <div id="origin"><code id="originValue"></code><button type="button" id="copyOrigin">Копировать</button></div>
-  </fieldset>
-
-  <fieldset>
-    <legend>Сессия</legend>
-    <input type="url" id="url" placeholder="url из ответа checkout/sessions" autocomplete="off">
-    <p class="hint">Ссылка живёт несколько минут: для каждого прогона создайте новую сессию.</p>
-    <label><input type="checkbox" id="sandbox"> sandbox без allow-top-navigation (редирект останется во фрейме)</label>
-    <div style="display:flex; gap:8px; margin-top:8px">
-      <button type="button" id="open">Открыть</button>
-      <button type="button" id="close">Убрать</button>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>Размер</legend>
-    <label>Ширина <input type="number" id="width" value="420" min="280" max="1200" step="10"></label>
-    <label>Высота <input type="number" id="height" value="680" min="300" max="1400" step="10"></label>
-  </fieldset>
-
-  <fieldset>
-    <legend>Проверка защиты от перекрытия</legend>
-    <label>opacity
-      <select id="opacity"><option>1</option><option>0.99</option><option>0.5</option><option>0.1</option></select>
-    </label>
-    <label>transform
-      <select id="transform">
-        <option value="none">none</option>
-        <option value="translate(20px, 10px)">translate(20px, 10px) — разрешён</option>
-        <option value="scale(1)">scale(1) — разрешён</option>
-        <option value="scale(1.1)">scale(1.1) — разрешён</option>
-        <option value="scale(0.9)">scale(0.9) — блок</option>
-        <option value="rotate(2deg)">rotate(2deg) — блок</option>
-        <option value="skewX(5deg)">skewX(5deg) — блок</option>
-      </select>
-    </label>
-    <label>filter
-      <select id="filter"><option value="none">none</option><option value="blur(1px)">blur(1px)</option><option value="grayscale(1)">grayscale(1)</option></select>
-    </label>
-    <label><input type="checkbox" id="cover1"> Полупрозрачный слой поверх (клики проходят)</label>
-    <label><input type="checkbox" id="cover2"> Слой перехватывает клики</label>
-    <p class="hint">Ожидание: при opacity &lt; 1, filter, повороте, уменьшении или слое поверх кнопки оплаты заблокированы. Проверять в Chrome или Edge.</p>
-  </fieldset>
-
-  <fieldset>
-    <legend>События от iframe (postMessage)</legend>
-    <div id="log"></div>
-    <button type="button" id="clear" style="margin-top:8px">Очистить</button>
-  </fieldset>
-</section>
-
-<section>
-  <div id="stage">
-    <iframe id="frame" title="Checkout" allow="payment" width="420" height="680" hidden></iframe>
-    <div id="cover"></div>
+<header>
+  <div class="bar">
+    <div class="logo"><i></i>Demo Market</div>
+    <span class="demo">тестовый стенд</span>
+    <div class="steps"><span>Корзина</span><span>›</span><b>Оформление</b><span>›</span><span>Готово</span></div>
   </div>
-</section>
+</header>
+
+<main>
+  <section>
+    <h1>Оформление заказа</h1>
+    <p class="sub">Заказ № DM-20481 · 2 товара</p>
+    <div id="result"></div>
+
+    <div class="card">
+      <h2><span class="num">1</span>Получатель</h2>
+      <div class="row">
+        <label class="field">Имя<span>Тестовый покупатель</span></label>
+        <label class="field">Телефон<span>+998 90 000 00 01</span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span>Доставка</h2>
+      <div class="ship">
+        <div class="opt on">Пункт выдачи<small>Завтра, бесплатно</small></div>
+        <div class="opt">Курьер<small>Послезавтра</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pay-head">
+        <h2><span class="num">3</span>Оплата картой</h2>
+        <div class="chips"><span class="chip">HUMO</span><span class="chip">UZCARD</span></div>
+      </div>
+      <div id="empty">
+        Вставьте <b>url</b> из ответа <code>checkout/sessions</code>, чтобы показать форму оплаты
+        <input type="url" id="url" placeholder="https://checkout-dev.humopay.uz?sessionId=…" autocomplete="off">
+        <button type="button" class="btn" id="open">Перейти к оплате</button>
+      </div>
+      <div id="stage">
+        <iframe id="frame" title="Оплата" allow="payment" height="620" hidden></iframe>
+        <div id="cover"></div>
+      </div>
+      <div class="secure">🔒 Данные карты вводятся на защищённой странице платёжного сервиса</div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Ваш заказ</h2>
+    <div class="item"><div class="thumb t1"></div><div><p>Беспроводные наушники</p><small>1 шт.</small></div><b>600 сум</b></div>
+    <div class="item"><div class="thumb t2"></div><div><p>Чехол для телефона</p><small>1 шт.</small></div><b>400 сум</b></div>
+    <div class="promo"><span>Промокод</span></div>
+    <div class="sum"><span>Товары</span><span>1 000 сум</span></div>
+    <div class="sum"><span>Доставка</span><span>0 сум</span></div>
+    <div class="sum total"><span>Итого</span><span>1 000 сум</span></div>
+  </aside>
+</main>
+
+<button type="button" id="tools-toggle">⚙ Панель теста</button>
+<div id="tools">
+  <h3>Origin страницы</h3>
+  <div><code id="originValue"></code> <button type="button" id="copyOrigin">Копировать</button></div>
+  <p class="hint">Его ставим в parent_origin и embedOrigins.</p>
+
+  <h3>Фрейм</h3>
+  <label><input type="checkbox" id="sandbox"> sandbox без allow-top-navigation</label>
+  <label>Высота <input type="number" id="height" value="620" min="300" max="1400" step="10"></label>
+  <button type="button" id="close">Убрать фрейм</button>
+
+  <h3>Защита от перекрытия</h3>
+  <label>opacity
+    <select id="opacity"><option>1</option><option>0.99</option><option>0.5</option><option>0.1</option></select>
+  </label>
+  <label>transform
+    <select id="transform">
+      <option value="none">none</option>
+      <option value="translate(20px, 10px)">translate — разрешён</option>
+      <option value="scale(1)">scale(1) — разрешён</option>
+      <option value="scale(1.1)">scale(1.1) — разрешён</option>
+      <option value="scale(0.9)">scale(0.9) — блок</option>
+      <option value="rotate(2deg)">rotate(2deg) — блок</option>
+      <option value="skewX(5deg)">skewX(5deg) — блок</option>
+    </select>
+  </label>
+  <label>filter
+    <select id="filter"><option value="none">none</option><option value="blur(1px)">blur(1px)</option><option value="grayscale(1)">grayscale(1)</option></select>
+  </label>
+  <label><input type="checkbox" id="cover1"> Слой поверх (клики проходят)</label>
+  <label><input type="checkbox" id="cover2"> Слой перехватывает клики</label>
+  <p class="hint">Ожидание: opacity &lt; 1, filter, поворот, уменьшение или слой поверх блокируют оплату. Проверять в Chrome или Edge.</p>
+
+  <h3>События postMessage</h3>
+  <div id="log"></div>
+  <button type="button" id="clear" style="margin-top:6px">Очистить</button>
+</div>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -99,6 +196,14 @@
 
   $('originValue').textContent = location.origin;
   $('copyOrigin').onclick = () => navigator.clipboard.writeText(location.origin);
+  $('tools-toggle').onclick = () => $('tools').classList.toggle('open');
+
+  const result = new URLSearchParams(location.search).get('result');
+  if (result === 'success' || result === 'fail') {
+    const box = $('result');
+    box.className = result === 'success' ? 'ok' : 'bad';
+    box.textContent = result === 'success' ? '✓ Заказ оплачен. Спасибо за покупку!' : '✕ Оплата не прошла. Попробуйте ещё раз.';
+  }
 
   function write(line) {
     log.textContent = new Date().toLocaleTimeString() + '  ' + line + '\n' + log.textContent;
@@ -121,6 +226,7 @@
     } else {
       frame.removeAttribute('sandbox');
     }
+    $('empty').hidden = true;
     frame.hidden = false;
     frame.src = target.href;
     write('Открыт ' + target.origin + target.pathname);
@@ -129,10 +235,10 @@
   $('close').onclick = () => {
     frame.src = 'about:blank';
     frame.hidden = true;
+    $('empty').hidden = false;
   };
 
   function applyStyle() {
-    frame.width = $('width').value;
     frame.height = $('height').value;
     frame.style.opacity = $('opacity').value;
     frame.style.transform = $('transform').value;
@@ -140,7 +246,7 @@
     cover.classList.toggle('on', $('cover1').checked || $('cover2').checked);
     cover.classList.toggle('block', $('cover2').checked);
   }
-  ['width', 'height', 'opacity', 'transform', 'filter', 'cover1', 'cover2']
+  ['height', 'opacity', 'transform', 'filter', 'cover1', 'cover2']
     .forEach((id) => $(id).addEventListener('input', applyStyle));
   applyStyle();
 
